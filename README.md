@@ -1,17 +1,56 @@
-# Netdata Dashboard Russian localization
+# Русификация Netdata Dashboard
 
-A community Russian-language overlay for the self-hosted Netdata v3 dashboard.
+[Русский](README.md) · [English](README.en.md) · [Установка](#установка) · [Обновление и удаление](#обновление-и-удаление)
 
-## Installation
+Русский интерфейс для локальной расширенной панели **Netdata v3**. Модуль переводит меню, настройки, шаблоны, подписи графиков и добавляет пояснения к ключевым метрикам. Возможности панели остаются доступны. Перевод подключается локально через Nginx и не требует облачного переводчика.
 
-1. Copy netdata-ru.js and netdata-ru.json to a directory readable by your local web server.
-2. Adapt nginx.example.conf to your existing loopback reverse proxy. Preserve the existing access controls and TLS settings. The example uses an agent on port 19998 and a proxy on port 19999. If the agent already uses 19999, choose a different proxy port or change the agent port.
-3. Run nginx -t and reload Nginx. Open /v3/ through the proxy.
+## Скриншоты
 
-If your dashboard requests hashed worker scripts at the root and receives 404, the example includes a narrow mapping for those scripts. Verify the path to the Netdata static files on your distribution.
+**Обзор ресурсов.** Нагрузка процессора, память, диск и сеть.
 
-The overlay translates visible text and selected accessibility attributes using a local JSON dictionary. Entries starting with @description: add contextual help for chart titles. The browser revalidates the dictionary every 30 seconds.
+![Обзор ресурсов Netdata с русскими подписями](docs/metrics-overview.webp)
 
-Tested with Netdata Agent v2.13.0 and Chrome. Coverage is partial and vocabulary may change between Netdata versions. Netdata Cloud and canvas-rendered text are outside the scope of this overlay.
+**Шаблоны панелей.** Карточки для быстрого создания собственного экрана мониторинга.
 
-This repository contains original localization files only. Netdata is a separate project with its own licensing. See https://github.com/netdata/netdata for details.
+![Каталог шаблонов Netdata](docs/dashboard-templates.webp)
+
+Снимки сделаны в процессе локализации, поэтому часть подписей на них ещё на английском.
+
+## Установка
+
+**Понадобятся** установленный Netdata Agent с интерфейсом `/v3/`, Nginx с модулем `http_sub_module` и доступ `sudo`. Проверено на Netdata Agent 2.13.0 и Chrome.
+
+1. Скачайте модуль и установите два файла перевода.
+
+```bash
+git clone --branch ru-localization https://github.com/mdn77/netdata-dashboard-ru.git
+cd netdata-dashboard-ru
+sudo install -d -m 0755 /var/www/netdata-dashboard-ru
+sudo install -m 0644 netdata-ru.js netdata-ru.json /var/www/netdata-dashboard-ru/
+```
+
+2. Откройте `nginx.example.conf` и проверьте порты. В примере Netdata Agent слушает **127.0.0.1:19998**, а Nginx — **127.0.0.1:19999**. Если агент сейчас занимает 19999, выберите другой порт для прокси либо перенесите агент на 19998. Чтобы перенести агент, задайте `bind to = 127.0.0.1` и `default port = 19998` в разделе `[web]` файла `/etc/netdata/netdata.conf`, затем перезапустите Netdata. Если свой прокси уже настроен, добавьте только нужные блоки `location` в его конфигурацию и сохраните существующие правила доступа и TLS.
+
+3. Для отдельного прокси установите проверенный конфиг и убедитесь, что словарь доступен.
+
+```bash
+sudo install -m 0644 nginx.example.conf /etc/nginx/conf.d/netdata-dashboard-ru.conf
+sudo nginx -t && sudo systemctl reload nginx
+curl -fsS http://127.0.0.1:19999/netdata-ru.json >/dev/null
+```
+
+4. Откройте [http://localhost:19999/v3/](http://localhost:19999/v3/). Для удалённого сервера сначала поднимите туннель с компьютера, где открыт браузер. Замените `user@server` своим SSH-адресом.
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:19999:127.0.0.1:19999 user@server
+```
+
+Если страница открылась, но осталась на английском, проверьте, что браузер получает `/netdata-ru.js` и `/netdata-ru.json` с кодом 200. Обновите вкладку после первого подключения загрузчика.
+
+## Обновление и удаление
+
+- **Обновление.** Выполните `git pull --ff-only` в клоне и повторите команду `install` для JS и JSON. Новый словарь подхватывается примерно за 30 секунд. После изменения загрузчика обновите вкладку.
+- **Свой перевод.** Добавьте английскую строку и её русский перевод в `netdata-ru.json`. Ключи `@description:название графика` добавляют пояснения к графикам.
+- **Удаление.** Уберите добавленный конфиг Nginx или только добавленные блоки и строку `sub_filter` из существующего прокси. Проверьте конфигурацию через `nginx -t` и перезагрузите Nginx. Если меняли порт агента специально для модуля, можно вернуть его прежнее значение после освобождения порта.
+
+Перевод частичный. Новые строки Netdata, подписи внутри canvas и Netdata Cloud могут остаться на английском. Файлы пакета Netdata модуль не заменяет. Лицензия модуля — [MIT](LICENSE).
